@@ -16,6 +16,8 @@ function app(saved = {}) {
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'mobile-ui.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'analytics.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'scale-export.js'), 'utf8'), context);
   const run = code => vm.runInContext(code, context);
   run(`
     today = () => new Date(2026, 10, 23);
@@ -34,6 +36,262 @@ function app(saved = {}) {
   `);
   return { run, storage };
 }
+
+test('Histórico abre pelos dois menus e restaura a tela salva', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const menus = [...html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)];
+  assert.equal(menus.length, 2);
+  for (const [, menu] of menus) assert.match(menu, /data-view="repertorio"[\s\S]+data-view="historico"[\s\S]+data-view="banda"/);
+  const { run, storage } = app({ 'asafe:v2:active-view': 'historico' });
+  run(`
+    let opened = 0;
+    document.getElementById = () => ({});
+    document.querySelectorAll = () => [];
+    document.body = {classList: {toggle() {}}};
+    renderHistorico = () => opened++;
+    setView(state.activeView, {silent: true});
+  `);
+  assert.equal(run('opened'), 1);
+  assert.equal(storage.get('asafe:v2:active-view'), 'historico');
+});
+
+test('a saúde usa as faixas da sugestão e o ciclo previsto para o dia do culto', () => {
+  const { run } = app();
+  run(`
+    musicas[0].intensidade = musicas[2].intensidade = 'alta';
+    const h = repertoireHealth(historico[1], [1,3], analyzeSet(historico[1], [1,3]));
+  `);
+  assert.equal(run('h.total'), 2);
+  assert.equal(run('h.intensity.alta'), 2);
+  assert.equal(run('h.compared'), 1);
+  assert.equal(run('h.repeated.join()'), 'Primeira');
+  assert.equal(run('h.released.join()'), 'Primeira');
+  assert.equal(run('h.unavailable.length'), 0);
+  assert.equal(run('repertoireHealth(historico[2], [], {}).total'), 0);
+});
+
+test('a afinidade do repertório considera apenas os participantes ativos da escala', () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'}, {id:2,nome:'Bia'}, {id:3,nome:'Caio',ativo:false}, {id:4,nome:'Dani'}];
+    historico = normalizeHistory([
+      {data:'09/08/2026',musicas:[1],integrantes:[2,3],header:[2,3]},
+      {data:'11/10/2026',musicas:[1],integrantes:[2,3],header:[2,3]},
+      {data:'29/11/2026',musicas:[1],integrantes:[1,3],minister:[2]},
+    ]);
+    const culto = historico[2];
+    const report = repertoireHealth(culto, culto.musicas, analyzeSet(culto, culto.musicas));
+  `);
+  assert.deepEqual(JSON.parse(run('JSON.stringify([...report.affinity])')), [[1,.12],[2,1]]);
+  assert.equal(run('repertoireHealth(culto, []).affinity.size'), 0);
+});
+
+test('a sinergia de cada faixa combina o histórico e as categorias com as demais faixas', () => {
+  const { run } = app();
+  run(`
+    historico = normalizeHistory([
+      {data:'09/08/2026',musicas:[2,1,1]},
+      {data:'29/11/2026',musicas:[1,2,3,4]},
+    ]);
+    const culto = historico[1];
+    const report = repertoireHealth(culto, culto.musicas);
+  `);
+  assert.deepEqual(JSON.parse(run('JSON.stringify([...report.synergy])')), [[1,28],[2,33],[3,5],[4,0]]);
+  assert.equal(run('repertoireHealth(culto,[1]).synergy.size'), 0);
+});
+
+test('a cópia pede PNG durante o clique e recorre ao texto do rascunho quando a escrita falha', async () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'},{id:2,nome:'Caio',ativo:false}];
+    musicas[0].referLink = 'referencia';
+    const messages = [];
+    let contents = '', pngRequested = false, finishImage;
+    toast = message => messages.push(message);
+    renderScaleImage = () => new Promise(resolve => { finishImage = resolve; });
+    globalThis.ClipboardItem = class { constructor(items) { this.items = items; } };
+    globalThis.navigator = {clipboard:{
+      async write([item]) {
+        pngRequested = true;
+        await item.items['image/png'];
+        throw new Error('PNG indisponível');
+      },
+      async writeText(text) { contents = text; },
+    }};
+    const pendingCopy = copyScale({...historico[1],header:[1],integrantes:[2],musicas:[1]},true);
+  `);
+  assert.equal(run('pngRequested'), true);
+  run('finishImage("imagem")');
+  await run('pendingCopy');
+  assert.match(run('contents'), /Rascunho de escala/);
+  assert.match(run('contents'), /Header: Ana/);
+  assert.match(run('contents'), /Renovação: [0-9]+%/);
+  assert.match(run('contents'), /Primeira .*\n   Categorias · Adoração\n   https:\/\/www\.youtube\.com\/watch\?v=referencia/);
+  assert.doesNotMatch(run('contents'), /Segunda|Caio/);
+  assert.equal(run('messages[0]'), 'Escala copiada como texto.');
+});
+
+test('filtrar o histórico preserva a execução anterior ao período e exclui hoje e o futuro', () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'}, {id:2,nome:'Bia',ativo:false}];
+    historico = normalizeHistory([
+      {data:'01/11/2026', musicas:[1,2], integrantes:[1,2]},
+      {data:'01/09/2026', musicas:[1], integrantes:[1]},
+      {data:'23/11/2026', musicas:[3], integrantes:[1]},
+      {data:'24/11/2026', musicas:[3], integrantes:[1]}
+    ]);
+    const records = historyRecords(historico, today());
+    const filtered = historySlice(records, 1, new Date(2026,10,1), today());
+    const report = summarizeHistory(filtered);
+  `);
+  assert.equal(run('records.length'), 2);
+  assert.equal(run('filtered[0].tracks.length'), 2);
+  assert.equal(run('filtered[0].tracks.filter(track => track.debut).length'), 1);
+  assert.equal(run('report.delays[0].mean'), 4); // 61 dias desde 01/09, menos 57 até liberar.
+  assert.equal(run('filtered[0].members.length'), 1);
+  assert.equal(run('report.intensity.unset'), 2);
+  assert.equal(run('historySlice(records,2,null,today()).length'), 0);
+  assert.equal(run('computeSongMemberInsights(2,null,new Date(2026,10,1)).eventCount'), 0);
+});
+
+test('indicadores mensais usam apenas experiência anterior e dão o mesmo peso a cada culto', () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'}, {id:2,nome:'Bia'}];
+    historico = normalizeHistory([
+      {data:'05/04/2026', musicas:[1], integrantes:[1]},
+      {data:'07/06/2026', musicas:[1], integrantes:[1,2], header:[1]},
+      {data:'21/06/2026', musicas:[2,3], integrantes:[1,2], header:[2]},
+      {data:'02/08/2026', musicas:[1], integrantes:[2]}
+    ]);
+    const records = historyRecords(historico,today());
+    const report = (member, catalog=records) => historyMetricReport(catalog,
+      historySlice(catalog,Number(member),new Date(2026,5,1),today()),Number(member)).months;
+    const ana = report('1'), bia = report('2'), team = report('');
+  `);
+  assert.equal(run('ana[0].values.familiarity'), 32);
+  assert.equal(run('bia[0].values.familiarity'), 0);
+  assert.equal(run('team[0].values.familiarity'), 17);
+  assert.ok(run('ana[0].values.renewal < bia[0].values.renewal'));
+  assert.equal(run('team[1].values.safety'), null);
+  assert.equal(run('team[1].count'), 0);
+  assert.equal(run('JSON.stringify(report("",records.slice(0,3))[0])'), run('JSON.stringify(team[0])'));
+  assert.ok(run('Object.values(team[0].values).every(n => Number.isInteger(n) && n >= 0 && n <= 100)'));
+  assert.equal(run('bia[2].values.renewal'), null);
+});
+
+test('a dificuldade dos instrumentos mede desafio e a diferença técnica afeta a segurança', () => {
+  const { run } = app();
+  run(`
+    musicas[0].level = {vocal:'hard', teclado:'medium'};
+    integrantes = [{id:1,nome:'Ana',function:[{vocal:'hard'}]},
+      {id:2,nome:'Bia',function:[{vocal:'easy'}]},
+      {id:3,nome:'Leo',function:[{teclado:'easy'}]},
+      {id:4,nome:'Rui',function:[{baixo:'hard'}]}];
+    const prev = normalizeHistory([{data:'01/09/2026',musicas:[1],integrantes:[1,2,3,4]}])[0];
+    historico = [prev, ...normalizeHistory([{data:'08/11/2026',musicas:[1],integrantes:[1,2,3,4]}])];
+    const records = historyRecords(historico,today());
+    const metrics = id => historyMetricReport(records,records.slice(-1),id).average;
+  `);
+  assert.equal(run('metrics(1).challenge'), 100);
+  assert.equal(run('metrics(2).challenge'), 100);
+  assert.equal(run('metrics(3).challenge'), 60);
+  assert.equal(run('metrics(4).challenge'), null);
+  assert.ok(run('metrics(1).safety > metrics(2).safety'));
+  assert.equal(run('repertoireDifficulty([musicas[0]],[integrantes[0]],true).gap'), 0);
+});
+
+test('a referência das setas usa cada culto do filtro, inclusive no mês mais recente', () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'}, {id:2,nome:'Bia'}];
+    const records = historyRecords(normalizeHistory([
+      {data:'02/08/2026',musicas:[1],integrantes:[1]},
+      {data:'09/08/2026',musicas:[2],integrantes:[1]},
+      {data:'16/08/2026',musicas:[3],integrantes:[1]},
+      {data:'01/11/2026',musicas:[1],integrantes:[1]},
+      {data:'08/11/2026',musicas:[4],integrantes:[2]}
+    ]),today());
+    const filtered = (start,member) => historyMetricReport(records,
+      historySlice(records,Number(member),start,today()),Number(member));
+    const all = filtered(null,'1'), recent = filtered(new Date(2026,9,1),'1');
+  `);
+  assert.equal(run('all.months.length'), 4);
+  assert.equal(run('all.months[1].values.familiarity'), null);
+  const latest = run('all.months[3].values.familiarity');
+  assert.ok(latest > 0);
+  assert.equal(run('all.average.familiarity'), Math.round(latest / 4));
+  assert.equal(run('recent.average.familiarity'), latest);
+  assert.equal(run('filtered(null,"2").average.familiarity'), 0);
+  assert.equal(run('filtered(today(),"1").average.familiarity'), null);
+});
+
+test('o destaque de cada indicador pertence ao participante com maior percentual no mês', () => {
+  const { run } = app();
+  run(`
+    integrantes = [{id:5,nome:'Zeca',function:[{vocal:'easy'}]},{id:1,nome:'Ana',function:[{vocal:'easy'}]},{id:2,nome:'Bia',function:[{vocal:'easy'}]},
+      {id:3,nome:'Inativo',ativo:false},{id:4,nome:'Ausente'}];
+    const records = historyRecords(normalizeHistory([
+      {data:'03/05/2026',musicas:[1],integrantes:[5,1,3,4]},
+      {data:'07/06/2026',musicas:[1],integrantes:[5,1,2,3],header:[1]},
+      {data:'21/06/2026',musicas:[2],integrantes:[5,1,2,3],header:[2]}
+    ]),today());
+    const month = {date:new Date(2026,5,1)};
+    const leaders = memberMetricLeaders(records,records,month);
+    const individual = memberMetricLeaders(records,records,month,2);
+  `);
+  assert.equal(run('leaders.length'), 4);
+  assert.equal(run('leaders.find(row => row.metric.key === "familiarity").member.id'), 1);
+  assert.equal(run('leaders.find(row => row.metric.key === "renewal").member.id'), 2);
+  assert.ok(run('leaders.every(row => row.member.id === 1 || row.member.id === 2)'));
+  assert.ok(run('individual.length === 4 && individual.every(row => row.member.id === 2)'));
+  assert.equal(run('memberMetricLeaders(records,records,month,5).find(row => row.metric.key === "renewal").value'), null);
+  assert.equal(run('memberMetricLeaders(records,records,month,3).length'), 0);
+  assert.equal(run('memberMetricLeaders(records,records,month,4).length'), 0);
+  run(`
+    const debuts = historyRecords(normalizeHistory([
+      {data:'07/06/2026',musicas:[1],integrantes:[1,5]},
+      {data:'21/06/2026',musicas:[2],integrantes:[5]}
+    ]),today());
+  `);
+  assert.equal(run('memberMetricLeaders(debuts,debuts,month).find(row => row.metric.key === "familiarity").member.id'), 5);
+});
+
+test('padrões contam as oportunidades de cada header, inclusive quando ele escolhe outra música', () => {
+  const {run} = app();
+  run(`
+    integrantes = [{id:1,nome:'Ana'}, {id:2,nome:'Bia'}, {id:3,nome:'Leo',ativo:false}];
+    const day = offset => new Date(2026,0,1+offset);
+    const event = (offset, musicas, header) => ({dataObj:day(offset), musicas, header, integrantes:[1,2,3]});
+    const end = day(120);
+    const records = historyRecords([
+      event(119,[1],[1,2,3]), event(0,[1],[1]), event(56,[2],[1]),
+      event(57,[1,1],[1,1,3]), event(114,[2],[1]), event(116,[2],[2]), event(120,[1],[1])
+    ], end);
+    const selected = historySlice(records, 1, day(55), end);
+    const report = summarizeHistory(selected);
+    const pairs = historyChoicePatterns(selected, 1);
+    const delay = report.delays.find(row => row.song.id === 1);
+  `);
+  assert.equal(run('delay.mean'), 2.5);
+  assert.equal(run('delay.returns'), 2);
+  assert.equal(run('pairs.length'), 1);
+  assert.deepEqual(JSON.parse(run('JSON.stringify([pairs[0].member.id,pairs[0].song.id,pairs[0].hits,pairs[0].chances])')), [1,1,2,3]);
+  assert.equal(run('historyChoicePatterns(historySlice(records,2,null,end),2).length'), 0);
+});
+
+test('uma execução dentro do bloqueio reinicia o ciclo sem produzir uma espera negativa', () => {
+  const {run} = app();
+  run(`
+    const dates = [0,56,113].map(offset => new Date(2026,0,1+offset));
+    const records = historyRecords(dates.map(dataObj => ({dataObj, musicas:[1]})), today());
+    const waits = summarizeHistory(records).delays;
+  `);
+  assert.equal(run('waits[0].returns'), 1);
+  assert.equal(run('waits[0].mean'), 0);
+  assert.equal(run('records[1].eligible.length'), 0);
+});
 
 test('o próximo culto e cultos com repertório definido aceitam rascunhos', () => {
   const { run } = app();

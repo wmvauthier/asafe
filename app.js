@@ -1,10 +1,17 @@
 const COOLDOWN_DAYS = 56;
+const repertoireMetrics = [
+  { key: "safety", label: "Segurança", icon: "🛡️", color: "#83d7a4" },
+  { key: "familiarity", label: "Familiaridade", icon: "✨", color: "#83c4ee" },
+  { key: "challenge", label: "Desafio", icon: "🔥", color: "#f1aa7e" },
+  { key: "renewal", label: "Renovação", icon: "🌱", color: "#c5a6ec" },
+];
 const STORAGE = {
   activeView: "asafe:v2:active-view",
   librarySearch: "asafe:v2:library-search",
   libraryCategory: "asafe:v2:library-category",
   libraryStatus: "asafe:v2:library-status",
   libraryIntensity: "asafe:v2:library-intensity",
+  historyPeriod: "asafe:v2:history-period",
   builderCult: "asafe:v2:builder-cult",
   builderDrafts: "asafe:v2:builder-drafts",
   wrappedStart: "asafe:v2:wrapped-start",
@@ -101,7 +108,14 @@ function renderApp() {
 
 function setView(view, opts = {}) {
   if (view === "wrapped" || view === "titulos") { ui.bandTab = view; view = "banda"; }
-  if (!["hoje", "cultos", "repertorio", "banda"].includes(view)) view = "hoje";
+  const views = {
+    hoje: ["Sua próxima escala", "Próximo culto"],
+    cultos: ["Planeje com antecedência", "Agenda"],
+    repertorio: [ui.building ? "Escolha com contexto" : "Encontre sua próxima música", ui.building ? "Montar repertório" : "Músicas"],
+    historico: ["Trajetória da banda", "Histórico"],
+    banda: ["Nossa história em música", "Banda"],
+  };
+  if (!Object.hasOwn(views, view)) view = "hoje";
   state.activeView = view;
   localStorage.setItem(STORAGE.activeView, view);
   document.querySelectorAll(".view").forEach((panel) => {
@@ -113,16 +127,12 @@ function setView(view, opts = {}) {
     if (active) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
-  const meta = {
-    hoje: ["Sua próxima escala", "Próximo culto"],
-    cultos: ["Planeje com antecedência", "Agenda"],
-    repertorio: [ui.building ? "Escolha com contexto" : "Encontre sua próxima música", ui.building ? "Montar repertório" : "Músicas"],
-    banda: ["Nossa história em música", "Banda"],
-  }[view];
+  const meta = views[view];
   document.getElementById("viewKicker").textContent = meta[0];
   document.getElementById("viewTitle").textContent = meta[1];
   document.body.classList.toggle("is-building", ui.building && view === "repertorio");
   if (view === "repertorio") renderRepertorio();
+  if (view === "historico") renderHistorico();
   if (view === "banda") renderBandTabs();
   if (!opts.silent) window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -133,19 +143,12 @@ function renderHoje() {
   const next = getNextCulto();
   if (!next) { root.append(emptyState("Nenhum culto futuro cadastrado.")); return; }
   const analysis = analyzeSet(next, next.musicas || []);
-  root.append(renderCultHero(next, analysis), renderSetBlock(next, analysis));
+  const health = repertoireHealth(next, next.musicas || []);
+  root.append(renderCultHero(next, analysis, health.affinity), renderSetBlock(next, health.synergy));
   const actions = div("service-actions");
-  if (next.musicas.length) actions.append(button("Copiar Escala", "pill-button", () => copyScale(next)));
+  if (next.musicas.length) actions.append(scaleCopyButton(next));
   actions.append(button("Preparar outro rascunho", "ghost-button", () => openBuilder(next)));
   root.append(actions);
-}
-
-function renderNextTeamStrip(culto) {
-  const strip = div("next-team-strip");
-  const members = getAgendaMembers(culto);
-  strip.setAttribute("aria-label", "Integrantes escalados");
-  strip.innerHTML = members.map(member => `<img src="${escapeAttr(memberImg(member))}" alt="${escapeAttr(member.nome)}" title="${escapeAttr(member.nome)}" loading="lazy" onerror="this.onerror=null;this.src='integrantes/default.jpeg'" />`).join("");
-  return strip;
 }
 
 function renderCultos() {
@@ -158,11 +161,13 @@ function renderCultos() {
     const card = document.createElement("details"); card.className = "agenda-card";
     const summary = document.createElement("summary");
     summary.innerHTML = `<span class="agenda-date-row"><span><span class="section-kicker">${index === 0 ? "Próximo culto" : "Na agenda"}</span><strong>${escapeHTML(formatDateLong(culto.dataObj))}</strong></span><span class="agenda-chevron" aria-hidden="true"></span></span>`;
-    const preview = renderAgendaPreview(culto);
+    const analysis = analyzeSet(culto, culto.musicas);
+    const health = repertoireHealth(culto, culto.musicas);
+    const preview = renderAgendaPreview(culto, analysis, health.affinity);
     preview.querySelector('.agenda-cover').append(summary.firstElementChild);
     summary.append(preview);
     const content = div("agenda-content");
-    content.append(renderTrackList(culto.musicas, { culto }), button(culto.musicas.length ? "Preparar rascunho" : "Montar repertório", "pill-button", () => openBuilder(culto)));
+    content.append(renderTrackList(culto.musicas, { culto, synergy: health.synergy }), button(culto.musicas.length ? "Preparar rascunho" : "Montar repertório", "pill-button", () => openBuilder(culto)));
     card.append(summary, content); list.append(card);
   });
   root.append(list);
@@ -202,6 +207,7 @@ function renderWrapped() {
     statWrappedCard("Execuções de músicas", insights.totalExecucoes, "🎵"),
     statWrappedCard("Músicas diferentes", insights.uniqueSongs, "📚"),
   );
+  grid.append(renderHistoryVisual(events));
 
   grid.append(
     rankCard("Músicas mais tocadas", insights.topSongs, "musica"),
@@ -211,6 +217,13 @@ function renderWrapped() {
   );
 
   root.append(grid);
+}
+
+function renderHistoryVisual(events) {
+  const card = document.createElement("article"); card.className = "wrapped-card history-visual";
+  const recent = events.slice(-8); const max = Math.max(1, ...recent.map(ev => (ev.musicas || []).length));
+  card.innerHTML = `<h3>Ritmo dos últimos cultos</h3><div class="history-bars">${recent.map(ev => `<div class="history-bar"><span style="height:${Math.round(((ev.musicas || []).length / max) * 100)}%" title="${escapeAttr(formatDateCompact(ev.dataObj))}"></span><small>${(ev.musicas || []).length}</small></div>`).join('')}</div>`;
+  return card;
 }
 
 function renderTitulos() {
@@ -281,30 +294,30 @@ function renderWrappedControls() {
   return controls;
 }
 
-function renderCultHero(culto, analysis) {
+function renderCultHero(culto, analysis, affinity) {
   const hero = div("cult-heading");
-  const metrics = getMetricItems(analysis).map(item => `<span class="cult-analysis-chip" title="${escapeAttr(item.label)}">${item.icon} ${Math.round(item.score * 100)}%</span>`).join('');
+  const metrics = getMetricItems(analysis).map(item => `<span class="cult-analysis-chip" title="${escapeAttr(item.label)}">${item.icon} ${repertoireMetricValue(item.score)}</span>`).join('');
   hero.innerHTML = `<p class="cult-date">${escapeHTML(formatDateLong(culto.dataObj))}</p>
     <p class="muted-line cult-analysis-line">${metrics || 'Repertório a definir'}</p>`;
-  hero.append(renderNextTeamStrip(culto));
+  hero.append(renderSetRoster(culto, affinity, "next-team-strip"));
   return hero;
 }
 
-function renderSetBlock(culto, analysis) {
+function renderSetBlock(culto, synergy) {
   const panel = document.createElement("section");
   panel.className = "panel";
   panel.append(
     sectionHeader("Repertório do dia", "Músicas na ordem", ""),
-    renderTrackList(culto.musicas || [], { culto }),
+    renderTrackList(culto.musicas || [], { culto, synergy }),
   );
   return panel;
 }
 
-function renderAnalysisBlock(analysis) {
+function renderAnalysisBlock(analysis, notes) {
   const panel = document.createElement("details"); panel.className = "analysis-disclosure";
   const summary = document.createElement("summary"); summary.innerHTML = `<strong>Leitura do repertório</strong><span>${analysis.songCount ? "Familiaridade, segurança e desafio da equipe" : "Adicione músicas para ver a análise"}</span>`;
   panel.append(summary);
-  if (analysis.songCount) panel.append(renderMetricStrip(analysis), renderHumanReading(analysis));
+  if (analysis.songCount) panel.append(renderMetricStrip(analysis), ...notes.map(note => div("analytics-note", note)), renderHumanReading(analysis));
   return panel;
 }
 
@@ -316,7 +329,7 @@ function renderMetricStrip(analysis) {
     const pill = document.createElement("div");
     pill.className = `metric-pill ${tone}`;
     pill.innerHTML = `
-      <strong>${item.icon} ${Math.round(item.score * 100)}%</strong>
+      <strong>${item.icon} ${repertoireMetricValue(item.score)}</strong>
       <span>${escapeHTML(item.label)}</span>
     `;
     strip.append(pill);
@@ -432,15 +445,16 @@ function renderInsightAvatars(memberIds) {
 }
 
 function getMetricItems(analysis) {
-  return [
-    { icon: "🛡️", label: "Segurança", score: analysis.safety },
-    { icon: "✨", label: "Familiaridade", score: analysis.familiarity },
-    { icon: "🔥", label: "Desafio", score: analysis.challenge, toneScore: 1 - analysis.challenge },
-    { icon: "🌱", label: "Renovação", score: analysis.renewal },
-  ];
+  return repertoireMetrics.map(metric => ({ ...metric, score: analysis[metric.key],
+    toneScore: metric.key === "challenge" && analysis.challenge != null ? 1 - analysis.challenge : analysis[metric.key] }));
+}
+
+function repertoireMetricValue(score) {
+  return score == null ? "—" : Math.round(score * 100) + "%";
 }
 
 function metricTone(score) {
+  if (score == null) return "pending";
   if (score >= 0.7) return "good";
   if (score >= 0.45) return "warn";
   return "danger";
@@ -491,6 +505,7 @@ function renderSuggestionCompare(culto, suggestions) {
   previous.setAttribute("aria-label", "Sugestão anterior"); next.setAttribute("aria-label", "Próxima sugestão");
   suggestions.forEach((suggestion) => {
     const card = document.createElement("article");
+    const health = repertoireHealth(culto, suggestion.songIds, suggestion.analysis);
     card.className = "playlist-card";
     card.innerHTML = `
       <div>
@@ -499,7 +514,9 @@ function renderSuggestionCompare(culto, suggestions) {
       </div>
     `;
     card.append(renderComparisonBars(suggestion.analysis));
-    card.append(renderTrackList(suggestion.songIds, { culto, compact: true, action: "open" }));
+    card.append(renderSetRoster(culto, health.affinity));
+    card.append(renderTrackList(suggestion.songIds, { culto, compact: true, action: "open", synergy: health.synergy }));
+    card.append(...health.notes.map(note => div("analytics-note", note)));
     card.append(button("Usar como rascunho", "pill-button", () => {
       setDraft(cultKey(culto), suggestion.songIds);
       openBuilder(culto);
@@ -516,20 +533,15 @@ function renderSuggestionCompare(culto, suggestions) {
 function renderComparisonBars(analysis) {
   const box = document.createElement("div");
   box.className = "comparison-bars";
-  [
-    ["Segurança", analysis.safety, analysis.safety],
-    ["Familiaridade", analysis.familiarity, analysis.familiarity],
-    ["Desafio", analysis.challenge, 1 - analysis.challenge],
-    ["Renovação", analysis.renewal, analysis.renewal],
-  ].forEach(([label, score, toneScore]) => {
+  getMetricItems(analysis).forEach(({label, score, toneScore}) => {
     const row = document.createElement("div");
     row.className = "bar-row";
     row.innerHTML = `
       <span>${label}</span>
-      <div class="meter ${toneScore < 0.45 ? "danger" : toneScore < 0.7 ? "warn" : ""}">
-        <span style="width:${Math.round(score * 100)}%"></span>
+      <div class="meter ${metricTone(toneScore)}">
+        <span style="width:${Math.round((score ?? 0) * 100)}%"></span>
       </div>
-      <strong>${Math.round(score * 100)}%</strong>
+      <strong>${repertoireMetricValue(score)}</strong>
     `;
     box.append(row);
   });
@@ -539,12 +551,16 @@ function renderComparisonBars(analysis) {
 function renderBuilder() {
   const culto = getCultByKey(state.builderCult);
   const ids = getDraft(cultKey(culto), culto);
+  const analysis = ui.builderTab === "selected" && ids.length ? analyzeSet(culto, ids) : null;
+  const health = ui.builderTab !== "suggestions" ? repertoireHealth(culto, ids, analysis) : null;
   const panel = div("builder-workspace");
   const header = div("builder-context");
   header.append(button("Concluir e sair", "ghost-button", () => { ui.building = false; setView("repertorio"); }));
   const context = div("builder-context-copy");
   context.innerHTML = `<strong>${escapeHTML(formatDateLong(culto.dataObj))}</strong><span>Rascunho salvo neste navegador</span>`;
-  header.append(context); panel.append(header);
+  header.append(context);
+  if (health) header.append(renderSetRoster(culto, health.affinity));
+  panel.append(header);
   const tabs = div("segmented-control"); tabs.setAttribute("aria-label", "Etapas da montagem");
   [["selected", "Selecionadas"], ["add", "Adicionar"], ["suggestions", "Sugestões"]].forEach(([key, label]) => {
     const btn = button(label, ui.builderTab === key ? "segment active" : "segment", () => { ui.builderTab = key; renderRepertorio(); });
@@ -555,12 +571,12 @@ function renderBuilder() {
   if (ui.builderTab === "selected") {
     panel.append(sectionHeader("Seu repertório", "Revisão", "A ordem abaixo será usada ao copiar o rascunho."));
     if (ids.length) {
-      panel.append(renderTrackList(ids, { culto, action: "remove", builder: true }));
+      panel.append(renderTrackList(ids, { culto, action: "remove", builder: true, synergy: health.synergy }));
       const actions = div("service-actions");
-      actions.append(button("Copiar rascunho", "pill-button", () => copyScale({ ...culto, musicas: ids })), button("Limpar rascunho", "ghost-button", () => {
+      actions.append(scaleCopyButton({ ...culto, musicas: ids }, { draft: true }), button("Limpar rascunho", "ghost-button", () => {
         setDraft(cultKey(culto), []); renderRepertorio(); toast("Rascunho limpo.");
       }));
-      panel.append(actions, renderAnalysisBlock(analyzeSet(culto, ids)));
+      panel.append(actions, renderAnalysisBlock(analysis, health.notes));
     } else {
       panel.append(emptyState("Seu repertório começa com uma música."), button("Escolher músicas", "pill-button", () => { ui.builderTab = "add"; renderRepertorio(); }));
     }
@@ -732,11 +748,50 @@ function setDraft(key, ids) {
   localStorage.setItem(STORAGE.builderDrafts, JSON.stringify(state.builderDrafts));
 }
 
+function repertoireScores({songs, members, memberSongStats, pastEvents, date, blockedShare, memberId, creditRenewal = true}) {
+  const counts = new Map();
+  const lastPlayed = new Map();
+  for (const event of pastEvents) {
+    for (const id of new Set(event.musicas)) {
+      counts.set(id, (counts.get(id) || 0) + 1);
+      if (!lastPlayed.has(id) || event.dataObj > lastPlayed.get(id)) lastPlayed.set(id, event.dataObj);
+    }
+  }
+  const meanPlays = memberId
+    ? avg(memberSongStats.map(row => row.topPlayers[0]?.count || 0))
+    : avg(songs.map(song => counts.get(song.id) || 0));
+  const familiarity = clamp01(
+    0.5 * avg(memberSongStats.map(row => row.coverage)) +
+    0.3 * avg(memberSongStats.map(row => row.meanExposure)) + 0.2 * Math.min(1, meanPlays / 5)
+  );
+  const {challenge, gap} = repertoireDifficulty(songs, members, Boolean(memberId));
+  const renewal = creditRenewal ? repertoireRenewal(songs, counts, lastPlayed, date) : null;
+  const preparedness = 0.45 * familiarity + 0.45 * (1 - gap) + 0.1 * (1 - (challenge ?? .5));
+  const safety = clamp01(preparedness * (1 - .35 * blockedShare));
+  return { safety, familiarity, challenge, renewal };
+}
+
+function repertoireRenewal(songs, counts, lastPlayed, date) {
+  const frequencies = musicas.map(song => counts.get(song.id) || 0);
+  return avg(songs.map(song => {
+    const plays = counts.get(song.id);
+    if (!plays) return 1;
+    const higher = frequencies.filter(count => count > plays).length;
+    const ties = frequencies.filter(count => count === plays).length;
+    const rarity = frequencies.length > 1 ? (higher + .5 * Math.max(0, ties - 1)) / (frequencies.length - 1) : .5;
+    const afterInterval = daysBetween(lastPlayed.get(song.id), date) - COOLDOWN_DAYS;
+    const timeAway = clamp01(afterInterval / (180 - COOLDOWN_DAYS));
+    return .75 * rarity + .25 * timeAway;
+  }));
+}
+
 function analyzeSet(culto, ids) {
-  const serviceDate = (culto && culto.dataObj) || parseDate(culto && culto.data);
+  const now = today();
+  const serviceDate = culto?.dataObj || parseDate(culto?.data) || now;
+  const historyCutoff = serviceDate < now ? serviceDate : now;
   const songs = (ids || []).map(getSong).filter(Boolean);
-  const members = ((culto && culto.integrantes) || []).map(getMember).filter(Boolean);
-  const pastEvents = historico.filter((ev) => ev.dataObj && serviceDate && ev.dataObj < serviceDate);
+  const members = culto ? getAgendaMembers(culto) : [];
+  const pastEvents = historico.filter(ev => ev.dataObj && ev.dataObj < historyCutoff);
 
   if (!songs.length) {
     return {
@@ -760,24 +815,18 @@ function analyzeSet(culto, ids) {
   const diffAvg = avg(diffValues) || 1.8;
   const diffMax = Math.max(...diffValues, 0);
   const blocked = songs.map((song) => ({ song, status: getSongStatus(song.id, culto) })).filter((x) => x.status.status !== "available");
-  const popCounts = countBy(songs.map((song) => getPopularity(song.id).nivel));
-  const newSongs = songs.filter((song) => getTotalExecucoes(song.id) === 0);
-  const rareSongs = songs.filter((song) => getPopularity(song.id).nivel === "rare");
+  const playedAtCutoff = countBy(pastEvents.flatMap(event => [...new Set(event.musicas)]));
+  const popularity = historyCutoff === now ? popularityCache : classifyPopularity(id => playedAtCutoff[id] || 0);
+  const songPopularity = song => (popularity?.[song.id] || getPopularity(song.id)).nivel;
+  const popCounts = countBy(songs.map(songPopularity));
+  const newSongs = songs.filter(song => !playedAtCutoff[song.id]);
+  const rareSongs = songs.filter(song => songPopularity(song) === "rare");
+  const intensityCounts = countBy(songs.map(song => normalizeIntensity(song.intensidade) || "unset"));
 
   const memberSongStats = buildMemberSongStats(songs, members, pastEvents);
-  const familiarity = clamp01(
-    0.5 * avg(memberSongStats.map((x) => x.coverage)) +
-      0.3 * avg(memberSongStats.map((x) => x.meanExposure)) +
-      0.2 * Math.min(1, avg(songs.map((s) => getTotalExecucoes(s.id))) / 5),
-  );
-  const challenge = clamp01(0.45 * ((diffAvg - 1) / 2) + 0.35 * technicalChallenge(songs, members) + 0.2 * Math.max(0, blocked.length / songs.length));
-  const renewal = clamp01(
-    0.38 * (rareSongs.length / songs.length) +
-      0.32 * (newSongs.length / songs.length) +
-      0.18 * (1 - Math.min(1, avg(songs.map((s) => getTotalExecucoes(s.id))) / 6)) +
-      0.12 * (category && category.strength === "strong" ? 0.35 : 0.75),
-  );
-  const safety = clamp01(0.52 * (1 - challenge) + 0.32 * familiarity + 0.16 * (1 - Math.min(renewal, 0.82)));
+  const { familiarity, challenge, renewal, safety } = repertoireScores({
+    songs, members, memberSongStats, pastEvents, date: serviceDate, blockedShare: blocked.length / songs.length,
+  });
   const cooc = cooccurrenceNotes(songs, pastEvents);
 
   const notes = [];
@@ -795,7 +844,7 @@ function analyzeSet(culto, ids) {
   const songIds = songs.map((song) => song.id);
   const memberIds = members.map((member) => member.id);
   const hardSongs = songs.filter((song) => songDifficultyValue(song) >= 2.5);
-  const classicSongs = songs.filter((song) => getPopularity(song.id).nivel === "classic");
+  const classicSongs = songs.filter(song => songPopularity(song) === "classic");
   if (blocked.length) {
     blocked.forEach(({ song, status }) => {
       addNote(`Alerta forte: ${song.titulo} esta ${status.label.toLowerCase()} e deve ser usada conscientemente.`, {
@@ -849,7 +898,7 @@ function analyzeSet(culto, ids) {
       memberIds,
     });
   }
-  if (familiarity >= 0.65 && challenge <= 0.38) {
+  if (familiarity >= 0.65 && challenge != null && challenge <= 0.38) {
     addNote("A memoria do time esta a favor; da para investir mais em dinamica e transicoes.", {
       label: "Memoria",
       icon: "✨",
@@ -914,19 +963,21 @@ function analyzeSet(culto, ids) {
     renewal,
     safetyText: scoreText(safety, "Muito segura", "Moderada", "Arriscada"),
     familiarityText: scoreText(familiarity, "Muito familiar", "Familiar", "Pouco familiar"),
-    challengeText: scoreText(challenge, "Alto", "Moderado", "Baixo"),
+    challengeText: challenge == null ? "Sem níveis cadastrados" : scoreText(challenge, "Alto", "Moderado", "Baixo"),
     renewalText: scoreText(renewal, "Alta", "Moderada", "Baixa"),
     notes,
     popCounts,
     diffAvg,
+    intensityCounts,
   };
 }
 
 function buildMemberSongStats(songs, members, events) {
+  const rosters = events.map(event => new Set([...(event.integrantes || []), ...getHeaderIds(event), ...getMinisterIds(event)]));
   return songs.map((song) => {
     const counts = members.map((member) => {
       const count = events.filter(
-        (ev) => (ev.integrantes || []).includes(member.id) && (ev.musicas || []).includes(song.id),
+        (ev, index) => rosters[index].has(member.id) && ev.musicas.includes(song.id),
       ).length;
       return { ...member, count };
     });
@@ -944,27 +995,35 @@ function buildMemberSongStats(songs, members, events) {
   });
 }
 
-function technicalChallenge(songs, members) {
-  if (!songs.length) return 0;
+function repertoireDifficulty(songs, members, personal) {
   const bestByInstrument = new Map();
   members.forEach((member) => {
     getMemberLevels(member).forEach(([inst, level]) => {
       const current = bestByInstrument.get(inst) || 0;
-      bestByInstrument.set(inst, Math.max(current, levelValue(level)));
+      const skill = levelValue(level);
+      if (skill) bestByInstrument.set(inst, Math.max(current, skill));
     });
   });
 
-  const tensions = [];
+  const challenges = [];
+  const gaps = [];
+  const demand = [.2, .6, 1];
   songs.forEach((song) => {
+    const difficulties = [];
+    const deficits = [];
     Object.entries(song.level || {}).forEach(([rawInst, rawLevel]) => {
-      if (!rawLevel) return;
       const inst = normalizeInstrument(rawInst);
-      const required = levelValue(rawLevel) || 2;
-      const available = bestByInstrument.get(inst) || 2;
-      tensions.push(required <= available ? 0 : clamp01((required - available) / 2));
+      const required = levelValue(rawLevel);
+      if (!required || (personal && !bestByInstrument.has(inst))) return;
+      difficulties.push(demand[required - 1]);
+      deficits.push(Math.max(0, required - (bestByInstrument.get(inst) ?? 2)) / 2);
     });
+    if (difficulties.length) {
+      challenges.push(.6 * avg(difficulties) + .4 * Math.max(...difficulties));
+      gaps.push(avg(deficits));
+    }
   });
-  return avg(tensions) || 0.4;
+  return {challenge: challenges.length ? avg(challenges) : null, gap: gaps.length ? avg(gaps) : .5};
 }
 
 function cooccurrenceNotes(songs, events) {
@@ -1092,7 +1151,7 @@ function suggestionSongScore(song, culto, strategy) {
   const pop = getPopularity(song.id).nivel;
   const popScore = pop === "classic" ? 1 : pop === "common" ? 0.55 : 0.15;
   const affinityScore = suggestionAffinityScore(song.id, culto);
-  const challengeScore = tempAnalysis.challenge;
+  const challengeScore = tempAnalysis.challenge ?? .5;
   const w = strategy.weights;
   return (
     w.fam * tempAnalysis.familiarity +
@@ -1116,7 +1175,7 @@ function isSuggestionEligible(song, date) {
   if (song.banned || song.ban) return false;
   const last = getLastPlayedBefore(song.id, date);
   if (last && daysBetween(last, date) <= COOLDOWN_DAYS) return false;
-  const next = getNextScheduledOnOrAfter(song.id, today());
+  const next = getNextScheduledOnOrAfter(song.id, date || today());
   if (next && (!date || next.getTime() !== date.getTime())) return false;
   return true;
 }
@@ -1361,7 +1420,7 @@ function getSongStatus(id, contextCulto = null) {
   if (!song) return { status: "available", label: "Disponivel" };
   if (song.banned || song.ban) return { status: "banned", label: "Banida" };
   const contextDate = contextCulto && contextCulto.dataObj ? contextCulto.dataObj : null;
-  const next = getNextScheduledOnOrAfter(id, today());
+  const next = getNextScheduledOnOrAfter(id, contextDate || today());
   if (next && !(contextDate && sameDay(next, contextDate))) return { status: "future", label: "Agendada" };
   const refDate = contextDate || today();
   const last = getLastPlayedBefore(id, refDate);
@@ -1429,9 +1488,9 @@ function getNextScheduledOnOrAfter(id, date) {
   return (matches[0] && matches[0].dataObj) || null;
 }
 
-function classifyPopularity() {
+function classifyPopularity(countExecutions = getTotalExecucoes) {
   const items = musicas
-    .map((song) => ({ song, count: getTotalExecucoes(song.id) }))
+    .map((song) => ({ song, count: countExecutions(song.id) }))
     .sort((a, b) => b.count - a.count || a.song.titulo.localeCompare(b.song.titulo));
   const total = items.length || 1;
   const out = {};
@@ -1514,37 +1573,6 @@ function getHeaderIds(culto) {
 
 function getMinisterIds(culto) {
   return culto && Array.isArray(culto.minister) ? culto.minister : [];
-}
-
-function copyScale(culto) {
-  const songs = (culto.musicas || []).map(getSong).filter(Boolean);
-  const analysis = analyzeSet(culto, culto.musicas || []);
-  const copyDate = formatDateCompact((culto && culto.dataObj) || parseDate(culto && culto.data));
-  const text = [
-    `🎼 ESCALA - ${copyDate}`,
-    "",
-    `👑 Headers: ${formatMembersLine(culto.header || [], "Sem header")}`,
-    `🎤 Ministrantes: ${formatMembersLine(culto.minister || [], "Sem ministrante")}`,
-    `👥 Integrantes: ${formatMembersLine(culto.integrantes || [])}`,
-    "",
-    "📊 Analises:",
-    `🛡️ Seguranca: ${Math.round(analysis.safety * 100)}% - ${analysis.safetyText}`,
-    `✨ Familiaridade: ${Math.round(analysis.familiarity * 100)}% - ${analysis.familiarityText}`,
-    `🔥 Desafio: ${Math.round(analysis.challenge * 100)}% - ${analysis.challengeText}`,
-    `🌱 Renovacao: ${Math.round(analysis.renewal * 100)}% - ${analysis.renewalText}`,
-    "",
-    "🎵 Musicas:",
-    ...songs.map((song, idx) => `${idx + 1}. ${song.titulo} - ${song.artista}${song.referLink ? `\n   ▶️ https://www.youtube.com/watch?v=${song.referLink}` : ""}`),
-  ].join("\n");
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => toast("Escala copiada."))
-      .catch(() => toast("Nao foi possivel copiar automaticamente."));
-  } else {
-    toast("Seu navegador nao liberou a area de transferencia.");
-  }
 }
 
 function computeTitleGallery(events) {
@@ -2077,17 +2105,15 @@ function intensityLabel(value) {
   return { baixa: "Baixa", media: "Média", alta: "Alta" }[normalizeIntensity(value)] || "Não informada";
 }
 
-function computeSongMemberInsights(songId, contextCulto = null) {
+function computeSongMemberInsights(songId, contextCulto = null, referenceDate = today()) {
   const rows = new Map(integrantes.filter(member => member.ativo !== false).map(member => [member.id, { member, played: 0, chosen: 0, recent: 0, choiceWeight: 0, recentChoices: 0, latestChoiceAge: Infinity, score: -4, affinity: "low" }]));
-  const events = contextCulto
-    ? [contextCulto].filter(ev => ev.musicas && ev.musicas.includes(songId))
-    : historico.filter(ev => ev.dataObj && ev.dataObj < today() && ev.musicas.includes(songId));
+  const events = historico.filter(ev => ev.dataObj && ev.dataObj < referenceDate && ev.musicas.includes(songId));
   events.forEach(ev => {
-    new Set(ev.integrantes).forEach(id => { if (rows.has(id)) { const row = rows.get(id); row.played++; if (daysBetween(ev.dataObj, today()) <= COOLDOWN_DAYS) row.recent++; } });
+    new Set(ev.integrantes).forEach(id => { if (rows.has(id)) { const row = rows.get(id); row.played++; if (daysBetween(ev.dataObj, referenceDate) <= COOLDOWN_DAYS) row.recent++; } });
     new Set(ev.header).forEach(id => {
       if (!rows.has(id)) return;
       const row = rows.get(id); row.chosen++;
-      const age = Math.max(0, daysBetween(ev.dataObj, today()));
+      const age = Math.max(0, daysBetween(ev.dataObj, referenceDate));
       row.latestChoiceAge = Math.min(row.latestChoiceAge, age);
       // Decaimento contínuo até chegar a zero no marco de 18 meses.
       const weight = Math.max(0, 8 * (1 - age / 547));

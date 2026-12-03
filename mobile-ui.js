@@ -16,6 +16,8 @@ function renderBandAffinities() {
   root.replaceChildren(sectionHeader('Afinidades por música', '', 'Veja quem tem maior conexão com cada canção.'));
   const filter = document.createElement('select'); filter.className = 'select'; filter.setAttribute('aria-label', 'Filtrar afinidade');
   filter.innerHTML = '<option value="all">Todas as afinidades</option><option value="very-high">Altíssima</option><option value="high">Alta</option><option value="medium">Média</option><option value="low">Baixa</option>';
+  const memberFilter = document.createElement('select'); memberFilter.className = 'select'; memberFilter.setAttribute('aria-label', 'Filtrar integrante');
+  memberFilter.innerHTML = `<option value="all">Todos os integrantes</option>${integrantes.filter(member => member.ativo !== false).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(member => `<option value="${member.id}">${escapeHTML(member.nome)}</option>`).join('')}`;
   const exportButton = button('Copiar como texto', 'ghost-button', () => {
     const text = musicas.map(song => {
       const stats = computeSongMemberInsights(song.id);
@@ -26,13 +28,17 @@ function renderBandAffinities() {
   });
   const list = div('band-affinity-list');
   const paint = () => { list.replaceChildren(); musicas.slice().sort((a, b) => {
-    const score = song => { const rows = computeSongMemberInsights(song.id).members; return rows.length ? avg(rows.map(row => row.score)) : -Infinity; };
+    const score = song => { const rows = computeSongMemberInsights(song.id).members; const selected = memberFilter.value === 'all' ? null : rows.find(row => String(row.member.id) === memberFilter.value); if (selected) return ({ 'very-high': 4, high: 3, medium: 2, low: 1 }[selected.affinity] || 0) * 1000 + selected.score; return rows.length ? avg(rows.map(row => row.score)) : -Infinity; };
     return score(b) - score(a) || a.titulo.localeCompare(b.titulo, 'pt-BR');
   }).forEach(song => {
     const stats = computeSongMemberInsights(song.id);
-    if (filter.value !== 'all' && !stats.members.some(row => row.affinity === filter.value)) return;
+    const selectedMember = memberFilter.value === 'all' ? null : stats.members.find(row => String(row.member.id) === memberFilter.value);
+    if (selectedMember && filter.value !== 'all' && selectedMember.affinity !== filter.value) return;
+    if (memberFilter.value !== 'all' && !selectedMember) return;
+    if (!selectedMember && filter.value !== 'all' && !stats.members.some(row => row.affinity === filter.value)) return;
     const card = div('band-affinity-card');
-    card.innerHTML = `<div class="band-affinity-art">${songArtworkHTML(song, 'band-affinity-cover')}</div><div><h3>${escapeHTML(song.titulo)}</h3><p>${escapeHTML(song.artista)}</p><div class="affinity-summary">${['very-high','high','medium','low'].map(level => { const count = stats.members.filter(row => row.affinity === level).length; return count ? `<span class="affinity-count affinity-${level}">${{ 'very-high':'Altíssima', high:'Alta', medium:'Média', low:'Baixa' }[level]} · ${count}</span>` : ''; }).join('')}</div></div>`;
+    const rowsForCard = selectedMember ? [selectedMember] : stats.members;
+    card.innerHTML = `<div class="band-affinity-art">${songArtworkHTML(song, 'band-affinity-cover')}</div><div><h3>${escapeHTML(song.titulo)}</h3><p>${escapeHTML(song.artista)}</p><div class="affinity-summary">${selectedMember ? `<span class="affinity-count affinity-${selectedMember.affinity}">${{ 'very-high':'Altíssima', high:'Alta', medium:'Média', low:'Baixa' }[selectedMember.affinity]}</span>` : ['very-high','high','medium','low'].map(level => { const count = rowsForCard.filter(row => row.affinity === level).length; return count ? `<span class="affinity-count affinity-${level}">${{ 'very-high':'Altíssima', high:'Alta', medium:'Média', low:'Baixa' }[level]} · ${count}</span>` : ''; }).join('')}</div></div>`;
     list.append(card);
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
@@ -40,8 +46,9 @@ function renderBandAffinities() {
     card.addEventListener('click', () => openSongDetail(song));
     card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSongDetail(song); } });
   }); };
-  filter.addEventListener('change', paint); paint();
-  root.append(filter, exportButton, list);
+  filter.addEventListener('change', paint); memberFilter.addEventListener('change', paint); paint();
+  const filters = div('band-affinity-filters'); filters.append(memberFilter, filter);
+  root.append(filters, exportButton, list);
 }
 
 function renderLibraryResults() {
@@ -86,9 +93,19 @@ function renderSongCard(song, opts = {}) {
   if (opts.library && selected) card.classList.add('is-selected');
 
   const identity = button('', 'music-identity', () => openSongDetail(song, opts.culto || null));
-  identity.setAttribute('aria-label', `Ver detalhes de ${song.titulo}, ${song.artista}`);
+  const synergy = opts.synergy?.get(song.id);
+  const synergyLevel = synergy == null ? null : repertoireDotLevel(synergy);
+  const synergyLabel = synergyLevel ? 'Sinergia ' + synergyLevel.label + ' com o repertório' : '';
+  identity.setAttribute('aria-label', [`Ver detalhes de ${song.titulo}, ${song.artista}`, synergyLabel].filter(Boolean).join('. '));
   identity.innerHTML = `<span class="music-cover">${songArtworkHTML(song, 'music-art')}${opts.library ? '' : `<span class="music-order" aria-label="Faixa ${opts.index + 1}">${String(opts.index + 1).padStart(2, '0')}</span>`}</span>
     <span class="music-identity-text"><strong>${escapeHTML(song.titulo)}</strong><span class="music-artist">${musicIcon('artist')}<span>${escapeHTML(song.artista)}</span></span></span>`;
+  if (synergyLabel) {
+    const badge = document.createElement('span');
+    badge.className = 'music-synergy';
+    badge.dataset.level = synergyLevel.key;
+    badge.title = synergyLabel;
+    identity.querySelector('.music-cover').append(badge);
+  }
   card.append(identity);
   const context = div('music-context');
   const categories = div('music-badges category-badges');
@@ -326,7 +343,42 @@ function agendaThumbnailScore(song, culto) {
   return recent * 3 + affinity;
 }
 
-function renderAgendaPreview(culto) {
+function repertoireDotLevel(percent) {
+  if (percent <= 30) return {key: 'low', label: 'baixa'};
+  if (percent <= 60) return {key: 'medium', label: 'média'};
+  return {key: 'high', label: 'alta'};
+}
+
+function renderSetRoster(culto, affinity, className = 'agenda-avatars') {
+  const members = getAgendaMembers(culto);
+  const avatars = div(className);
+  avatars.hidden = !members.length;
+  avatars.style.setProperty('--agenda-member-count', Math.max(1, Math.min(9, members.length)));
+  avatars.setAttribute('role', 'group');
+  avatars.setAttribute('aria-label', 'Equipe escalada');
+  members.forEach(member => {
+    const header = getHeaderIds(culto).includes(member.id);
+    const minister = getMinisterIds(culto).includes(member.id);
+    const roles = [header ? 'Header' : '', minister ? 'Ministrante' : ''];
+    const avatar = div('set-avatar');
+    const labelParts = [member.nome, ...roles];
+    if (affinity.has(member.id)) {
+      const level = repertoireDotLevel(Math.round(100 * affinity.get(member.id)));
+      avatar.dataset.affinity = level.key;
+      labelParts.push('Afinidade ' + level.label);
+    }
+    const image = historyPortrait(member);
+    image.classList.toggle('is-header', header);
+    image.classList.toggle('is-minister', minister);
+    image.alt = image.title = labelParts.filter(Boolean).join(' · ');
+    image.width = image.height = 40;
+    avatar.append(image);
+    avatars.append(avatar);
+  });
+  return avatars;
+}
+
+function renderAgendaPreview(culto, analysis, affinity) {
   const preview = div('agenda-preview');
   const song = (culto.musicas || []).map(getSong).filter(Boolean)
     .sort((a, b) => agendaThumbnailScore(b, culto) - agendaThumbnailScore(a, culto))[0];
@@ -339,21 +391,6 @@ function renderAgendaPreview(culto) {
     cover.innerHTML = musicIcon('music');
     cover.setAttribute('aria-label', 'Repertório ainda não definido');
   }
-  const members = getAgendaMembers(culto);
-  const avatars = div('agenda-avatars');
-  avatars.style.setProperty('--agenda-member-count', Math.max(1, Math.min(9, members.length)));
-  avatars.setAttribute('role', 'group'); avatars.setAttribute('aria-label', 'Equipe escalada');
-  members.forEach(member => {
-    const header = getHeaderIds(culto).includes(member.id);
-    const minister = getMinisterIds(culto).includes(member.id);
-    const image = document.createElement('img');
-    image.className = [header ? 'is-header' : '', minister ? 'is-minister' : ''].filter(Boolean).join(' ');
-    image.src = memberImg(member); image.alt = member.nome;
-    image.title = [member.nome, header ? 'Header' : '', minister ? 'Ministrante' : ''].filter(Boolean).join(' · ');
-    image.loading = 'lazy'; image.width = image.height = 40;
-    image.onerror = () => { image.onerror = null; image.src = 'integrantes/default.jpeg'; };
-    avatars.append(image);
-  });
   const roles = div('agenda-roles');
   [['Header', 'crown', getHeaderIds(culto), 'header'], ['Ministrante', 'mic', getMinisterIds(culto), 'minister']].forEach(([label, icon, ids, kind]) => {
     const names = [...new Set(ids)].map(getMember).filter(Boolean).map(member => member.nome);
@@ -361,10 +398,9 @@ function renderAgendaPreview(culto) {
     role.innerHTML = `${musicIcon(icon)}<span><span class="agenda-role-label">${label}</span> ${escapeHTML(names.join(', ') || 'A definir')}</span>`;
     roles.append(role);
   });
-  const analysis = analyzeSet(culto, culto.musicas || []);
   const metrics = div('agenda-metrics');
   getMetricItems(analysis).forEach(item => {
-    const value = song ? `${Math.round(item.score * 100)}%` : '—';
+    const value = song ? repertoireMetricValue(item.score) : '—';
     const metric = div(`agenda-metric ${song ? metricTone(item.toneScore ?? item.score) : 'pending'}`);
     const label = `${item.label}: ${song ? value : 'aguardando repertório'}`;
     metric.title = label; metric.setAttribute('aria-label', label);
@@ -373,8 +409,7 @@ function renderAgendaPreview(culto) {
   });
   preview.append(cover, metrics);
   if (!song) preview.append(div('agenda-unset', ''));
-  if (avatars.children.length) preview.append(avatars);
-  preview.append(roles);
+  preview.append(renderSetRoster(culto, affinity), roles);
   return preview;
 }
 

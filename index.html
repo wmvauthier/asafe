@@ -33,6 +33,10 @@
           <span>🎵</span>
           <span>Músicas</span>
         </button>
+        <button class="nav-item" data-view="historico">
+          <span>📈</span>
+          <span>Histórico</span>
+        </button>
         <button class="nav-item" data-view="banda">
           <span>🏆</span>
           <span>Banda</span>
@@ -51,6 +55,7 @@
       <section id="view-hoje" class="view active" aria-labelledby="viewTitle"><p class="empty-state" role="status">Carregando músicas e escalas…</p></section>
       <section id="view-cultos" class="view" aria-labelledby="viewTitle"></section>
       <section id="view-repertorio" class="view" aria-labelledby="viewTitle"></section>
+      <section id="view-historico" class="view" aria-labelledby="viewTitle"></section>
       <section id="view-banda" class="view" aria-labelledby="viewTitle">
         <div class="segmented-control" aria-label="Visões da banda">
           <button class="segment active" data-band-tab="wrapped" aria-pressed="true">Wrapped</button>
@@ -77,6 +82,10 @@
         <span>🎵</span>
         <span>Músicas</span>
       </button>
+      <button class="nav-item" data-view="historico">
+        <span>📈</span>
+        <span>Histórico</span>
+      </button>
       <button class="nav-item" data-view="banda">
         <span>🏆</span>
         <span>Banda</span>
@@ -91,6 +100,8 @@
   </dialog>
   <script src="app.js"></script>
   <script src="mobile-ui.js"></script>
+  <script src="analytics.js"></script>
+  <script src="scale-export.js"></script>
 </body>
 
 </html>
