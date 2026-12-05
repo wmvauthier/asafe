@@ -1709,7 +1709,7 @@
     "data": "20/12/2026",
     "integrantes": [8,15,13,6,2,16,11],
     "header": [16],
-    "musicas": [],
+    "musicas": [5,13,71],
     "faltas": [],
     "minister": [8]
   },
@@ -1725,7 +1725,7 @@
     "data": "27/12/2026",
     "integrantes": [14,5,13,6,2,16,18],
     "header": [13],
-    "musicas": [],
+    "musicas": [15,66,28],
     "faltas": [],
     "minister": [14]
   },
