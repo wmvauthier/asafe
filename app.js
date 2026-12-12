@@ -671,15 +671,63 @@ function renderSongDetails(song) {
   const count = div("song-play-count");
   count.innerHTML = `${musicIcon("repeat")}<strong>${getTotalExecucoes(song.id)}</strong><span>execuções da música</span>`;
   const timeline = document.createElement("dl"); timeline.className = "song-timeline";
-  [["Última execução", last ? formatDateCompact(last) : "Nunca tocada", "clock"], ["Próximo agendamento", next ? formatDateCompact(next) : "Não agendada", "calendar"]].forEach(([label, value, icon]) => {
+  [["Próximo agendamento", next ? formatDateCompact(next) : "Não agendada", "calendar"], ["Última execução", last ? formatDateCompact(last) : "Nunca tocada", "clock"]].forEach(([label, value, icon]) => {
     const row = div("timeline-entry");
     row.innerHTML = `<dt>${musicIcon(icon)}<span>${label}</span></dt><dd>${escapeHTML(value)}</dd>`;
     timeline.append(row);
   });
-  history.append(count, timeline);
+  history.append(count, timeline, renderSongExecutionHistory(song.id));
 
   body.append(history, renderSongMemberInsights(song.id, culto));
   return body;
+}
+
+function getSongExecutionDates(id) {
+  return historico
+    .filter(ev => ev.dataObj && ev.dataObj < today() && (ev.musicas || []).includes(id))
+    .map(ev => ev.dataObj)
+    .sort((a, b) => b - a);
+}
+
+function songAvailabilityWaits(id) {
+  const dates = getSongExecutionDates(id).slice().reverse();
+  return dates.slice(1).map((date, index) => {
+    const previous = dates[index];
+    const availableFrom = new Date(previous);
+    availableFrom.setDate(availableFrom.getDate() + COOLDOWN_DAYS + 1);
+    const days = Math.max(0, Math.round((date - availableFrom) / 86400000));
+    return { date, previous, days };
+  });
+}
+
+function renderSongExecutionHistory(id) {
+  const dates = getSongExecutionDates(id);
+  const waits = songAvailabilityWaits(id);
+  const details = document.createElement("details");
+  details.className = "song-execution-history";
+  const summary = document.createElement("summary");
+  summary.innerHTML = `${musicIcon("calendar")}<span>Ver últimas execuções</span><span class="disclosure-mark" aria-hidden="true">＋</span>`;
+  details.append(summary);
+  const content = div("execution-history-content");
+  if (!dates.length) {
+    content.append(div("muted-line", "Ainda não há execuções registradas."));
+    details.append(content);
+    return details;
+  }
+  const list = document.createElement("ol"); list.className = "execution-history-list";
+  dates.slice(0, 8).forEach((date, index) => {
+    const item = document.createElement("li");
+    const wait = waits[dates.length - 2 - index];
+    item.innerHTML = `<span class="execution-history-date">${escapeHTML(formatDateCompact(date))}</span>${wait ? `<span class="execution-history-wait">${wait.days === 0 ? "Escolhida assim que liberou" : `${wait.days} ${wait.days === 1 ? "dia" : "dias"} disponível`}</span>` : `<span class="execution-history-wait">Primeiro registro</span>`}`;
+    list.append(item);
+  });
+  content.append(list);
+  if (dates.length > 1) {
+    const average = Math.round(waits.reduce((sum, item) => sum + item.days, 0) / waits.length);
+    content.append(div("execution-history-average", `Em média, ficou disponível ${average} dias antes de ser escolhida novamente.`));
+  }
+  details.append(content);
+  return details;
 }
 
 function renderTrackList(ids, opts = {}) {
@@ -1222,13 +1270,14 @@ function getFilteredSongs() {
   const now = today();
   return filtered.map(song => {
     const status = getSongStatus(song.id).status;
+    const lastPlayed = status === "available" ? getLastPlayedBefore(song.id, now) : null;
     const position = status === "available" ? getTotalExecucoes(song.id)
       : status === "recent" ? getLastPlayedBefore(song.id, now).getTime()
       : status === "future" ? getNextScheduledOnOrAfter(song.id, now).getTime() : 0;
     const stats = computeSongMemberInsights(song.id);
     const affinity = stats.members.length ? avg(stats.members.map(row => row.score)) : 0;
-    return { song, group: order[status], position, affinity };
-  }).sort((a, b) => a.group - b.group || a.position - b.position || a.affinity - b.affinity || a.song.titulo.localeCompare(b.song.titulo, "pt-BR") || a.song.id - b.song.id)
+    return { song, group: order[status], position, recency: lastPlayed ? lastPlayed.getTime() : -Infinity, affinity };
+  }).sort((a, b) => a.group - b.group || a.position - b.position || (a.group === 0 ? a.recency - b.recency : 0) || a.affinity - b.affinity || a.song.titulo.localeCompare(b.song.titulo, "pt-BR") || a.song.id - b.song.id)
     .map(item => item.song);
 }
 

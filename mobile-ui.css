@@ -427,6 +427,18 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .catalog-stats dt { font-size: .8125rem; color: #b9cebf; }
 .catalog-stats small { display: block; margin-top: 4px; font-size: .75rem; color: #93a89a; }
 .catalog-stats dd { margin: 0; color: #e3f3e9; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.song-execution-history { margin-top: 12px; border-top: 1px solid #ffffff0c; }
+.song-execution-history summary { display: flex; align-items: center; gap: 7px; min-height: 42px; cursor: pointer; color: #c4d8ca; font-size: .8125rem; list-style: none; }
+.song-execution-history summary::-webkit-details-marker { display: none; }
+.song-execution-history summary > .music-icon { width: 15px; height: 15px; color: #8fb89b; }
+.song-execution-history .disclosure-mark { margin-left: auto; transition: transform .18s ease; }
+.song-execution-history[open] .disclosure-mark { transform: rotate(45deg); }
+.execution-history-content { padding: 2px 0 10px; }
+.execution-history-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.execution-history-list li { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid #ffffff0b; border-radius: 9px; background: #ffffff03; }
+.execution-history-date { color: #e2f1e7; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.execution-history-wait { color: #9db6a5; font-size: .75rem; text-align: right; }
+.execution-history-average { margin-top: 10px; color: #abc5b3; font-size: .75rem; line-height: 1.4; }
 @media (min-width: 640px) { .instrument-tiles { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 .instrument-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 .instrument-tile dt > span { min-width: 0; overflow-wrap: anywhere; }
