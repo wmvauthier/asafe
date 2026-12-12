@@ -1,6 +1,18 @@
 # Curadoria musical
 
-Anotações preservadas do antigo `musicas_banidas.json`. Este documento registra decisões e possibilidades; não é carregado pela aplicação e não bloqueia músicas automaticamente. Os votos e nomes abaixo foram mantidos como registrados.
+Este documento reúne as decisões de curadoria e preserva as anotações do antigo `musicas_banidas.json`. A aplicação aplica as decisões registradas no catálogo `musicas.json`. Os votos e nomes abaixo foram mantidos como registrados.
+
+## MÚSICAS RETIRADAS DO REPERTÓRIO
+
+- Galileu (-)
+- Além do Rio Azul (-)
+- Alvo mais que a Neve (-)
+- Lugar Secreto (-)
+- Me Atraiu (-)
+- Rompendo em Fé (-)
+- Êxodo (Sola) (-)
+- Redenção (Sola) (-)
+- De Graça em Graça (-)
 
 ## POSSIBILIDADES DE INCLUSÃO
 - Quem dizes que sou - Hilsong (4 a 10) https://www.youtube.com/watch?v=UOyy3dGbwj0

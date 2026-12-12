@@ -299,12 +299,20 @@ test('o próximo culto e cultos com repertório definido aceitam rascunhos', () 
   assert.equal(run('getBuilderCultos()[0].data'), '29/11/2026');
 });
 
-test('rascunhos antigos são preservados e não alteram o repertório publicado', () => {
-  const { run, storage } = app({ 'asafe:v2:builder-drafts': '{"29/11/2026":[4,3]}' });
-  assert.equal(run('JSON.stringify(getDraft("29/11/2026", historico[1]))'), '[4,3]');
+test('rascunhos antigos migram uma vez, preservam a ordem e não alteram o repertório publicado', () => {
+  const legacyKey = 'asafe:v2:builder-drafts';
+  const currentKey = 'asafe:v3:builder-drafts';
+  const legacy = '{"29/11/2026":[80,54,4,51,3],"06/12/2026":[16]}';
+  const { run, storage } = app({ [legacyKey]: legacy });
+  assert.equal(run('JSON.stringify(getDraft("29/11/2026", historico[1]))'), '[71,45,3]');
+  assert.equal(run('JSON.stringify(getDraft("06/12/2026", historico[1]))'), '[]');
+  assert.deepEqual(JSON.parse(storage.get(currentKey)), { '29/11/2026': [71,45,3], '06/12/2026': [] });
+  const reloaded = app(Object.fromEntries(storage));
+  assert.equal(reloaded.run('JSON.stringify(getDraft("29/11/2026"))'), '[71,45,3]');
   run('setDraft("29/11/2026", [1,3])');
   assert.equal(run('JSON.stringify(historico[1].musicas)'), '[2,1]');
-  assert.deepEqual(JSON.parse(storage.get('asafe:v2:builder-drafts')), { '29/11/2026': [1,3] });
+  assert.deepEqual(JSON.parse(storage.get(currentKey)), { '29/11/2026': [1,3], '06/12/2026': [] });
+  assert.equal(storage.get(legacyKey), legacy);
 });
 
 test('rascunho inicial copia a escala sem compartilhar seu array', () => {
@@ -346,11 +354,12 @@ test('reordenação persiste a ordem, respeita limites e preserva o histórico',
   assert.equal(run('JSON.stringify(historico[1].musicas)'), '[2,1]');
 });
 
-test('JSONs mantêm IDs únicos e referências válidas', () => {
+test('o catálogo mantém IDs consecutivos e os JSONs mantêm referências válidas', () => {
   const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
   const songs = read('musicas.json'), members = read('integrantes/integrantes.json');
   const songIds = new Set(songs.map(s => s.id)), memberIds = new Set(members.map(m => m.id));
-  assert.equal(songIds.size, songs.length); assert.equal(memberIds.size, members.length);
+  assert.deepEqual([...songIds].sort((a, b) => a - b), songs.map((_, index) => index + 1));
+  assert.equal(memberIds.size, members.length);
   for (const event of read('historico.json')) {
     for (const key of ['musicas','integrantes','header','minister']) {
       for (const id of event[key] || []) assert((key === 'musicas' ? songIds : memberIds).has(id), `${event.data}: ${key} ${id}`);

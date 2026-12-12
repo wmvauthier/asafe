@@ -55,24 +55,6 @@
   },
   {
     "id": 4,
-    "titulo": "Além do Rio Azul",
-    "artista": "Voz da Verdade",
-    "referLink": "3zbXbDi6_6I",
-    "intensidade": "baixa",
-    "categorias": "Segunda Vinda",
-    "versiculos": "",
-    "level": {
-      "vocal": "hard",
-      "guitarra": "easy",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "easy",
-      "sax": ""
-    }
-  },
-  {
-    "id": 5,
     "titulo": "Aquieta minh'alma",
     "artista": "Ministério Zoe",
     "referLink": "ANfpF0pNob4",
@@ -90,7 +72,7 @@
     }
   },
   {
-    "id": 6,
+    "id": 5,
     "titulo": "Atos 2",
     "artista": "Gabriela Rocha",
     "referLink": "WWrU6LC_4ho",
@@ -108,7 +90,7 @@
     }
   },
   {
-    "id": 7,
+    "id": 6,
     "titulo": "Caminho no Deserto",
     "artista": "Bethel Music",
     "referLink": "VuApXUlveLM",
@@ -126,7 +108,7 @@
     }
   },
   {
-    "id": 8,
+    "id": 7,
     "titulo": "Canção do Apocalipse",
     "artista": "Gateway Church",
     "referLink": "5j0arvaKdqk",
@@ -144,7 +126,7 @@
     }
   },
   {
-    "id": 9,
+    "id": 8,
     "titulo": "Colossenses e suas Linhas de Amor",
     "artista": "Fhop Music",
     "referLink": "MeX0yHMs9Nk",
@@ -162,7 +144,7 @@
     }
   },
   {
-    "id": 10,
+    "id": 9,
     "titulo": "Ele continua sendo bom",
     "artista": "Paulo César Baruk",
     "referLink": "3aYIoi1q2Do",
@@ -180,7 +162,7 @@
     }
   },
   {
-    "id": 11,
+    "id": 10,
     "titulo": "Ele vem",
     "artista": "Gabriel Guedes",
     "referLink": "YudXB8MZRTs",
@@ -198,7 +180,7 @@
     }
   },
   {
-    "id": 12,
+    "id": 11,
     "titulo": "Em Espírito e em Verdade",
     "artista": "Ministério Koinonya",
     "referLink": "b8RSKRumBRs",
@@ -216,7 +198,7 @@
     }
   },
   {
-    "id": 13,
+    "id": 12,
     "titulo": "Em teus Braços",
     "artista": "Laura Souguellis",
     "referLink": "IxpWNuxGmzc",
@@ -234,7 +216,7 @@
     }
   },
   {
-    "id": 14,
+    "id": 13,
     "titulo": "Escape",
     "artista": "Renascer Praise",
     "referLink": "TpPRhSMQyvs",
@@ -252,7 +234,7 @@
     }
   },
   {
-    "id": 15,
+    "id": 14,
     "titulo": "Filho do Deus Vivo",
     "artista": "Nívea Soares",
     "referLink": "PdJoTcOgwUA",
@@ -270,25 +252,7 @@
     }
   },
   {
-    "id": 16,
-    "titulo": "Galileu",
-    "artista": "Fernandinho",
-    "referLink": "bcLC42v-eyE",
-    "intensidade": null,
-    "categorias": "Morte e Ressurreição; Amor de Deus",
-    "versiculos": "",
-    "level": {
-      "vocal": "medium",
-      "guitarra": "medium",
-      "baixo": "medium",
-      "violao": "",
-      "bateria": "medium",
-      "teclado": "medium",
-      "sax": ""
-    }
-  },
-  {
-    "id": 17,
+    "id": 15,
     "titulo": "Grande é o Senhor",
     "artista": "Adhemar de Campos",
     "referLink": "icalvyOpiAU",
@@ -306,7 +270,7 @@
     }
   },
   {
-    "id": 18,
+    "id": 16,
     "titulo": "Jesus em tua Presença",
     "artista": "Asaph Borba",
     "referLink": "aMpM68cb5MY",
@@ -324,7 +288,7 @@
     }
   },
   {
-    "id": 19,
+    "id": 17,
     "titulo": "Jesus, o Plano Perfeito",
     "artista": "Renascer Praise",
     "referLink": "OtDvlKRgJrc",
@@ -342,25 +306,7 @@
     }
   },
   {
-    "id": 20,
-    "titulo": "Lugar Secreto",
-    "artista": "Gabriela Rocha",
-    "referLink": "YnrN0o0lubM",
-    "intensidade": null,
-    "categorias": "Intimidade com Deus; Confiança e Esperança; Glória de Deus",
-    "versiculos": "",
-    "level": {
-      "vocal": "hard",
-      "guitarra": "hard",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "medium",
-      "teclado": "medium",
-      "sax": ""
-    }
-  },
-  {
-    "id": 21,
+    "id": 18,
     "titulo": "Maranata",
     "artista": "Alessandro Vilas Boas",
     "referLink": "iS6GXPbhCwU",
@@ -378,7 +324,7 @@
     }
   },
   {
-    "id": 22,
+    "id": 19,
     "titulo": "Maravilhosa Graça",
     "artista": "Bethel Music",
     "referLink": "nv-T2_JPKZA",
@@ -396,25 +342,7 @@
     }
   },
   {
-    "id": 23,
-    "titulo": "Me atraiu",
-    "artista": "Gabriela Rocha",
-    "referLink": "Z6cONvRUFZQ",
-    "intensidade": null,
-    "categorias": "Glória de Deus; Intimidade com Deus",
-    "versiculos": "",
-    "level": {
-      "vocal": "hard",
-      "guitarra": "medium",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "easy",
-      "sax": ""
-    }
-  },
-  {
-    "id": 24,
+    "id": 20,
     "titulo": "Me derramar",
     "artista": "Vineyard",
     "referLink": "qsmHYPk4XGM",
@@ -432,7 +360,7 @@
     }
   },
   {
-    "id": 25,
+    "id": 21,
     "titulo": "Único",
     "artista": "Fhop Music",
     "referLink": "0vCmIKyJPRI",
@@ -450,7 +378,7 @@
     }
   },
   {
-    "id": 26,
+    "id": 22,
     "titulo": "Meu Maior Amor",
     "artista": "Nívea Soares",
     "referLink": "V9zmVN6KcJw",
@@ -468,7 +396,7 @@
     }
   },
   {
-    "id": 27,
+    "id": 23,
     "titulo": "Mil Graus",
     "artista": "Renascer Praise",
     "referLink": "UPygJxZll2Y",
@@ -486,7 +414,7 @@
     }
   },
   {
-    "id": 28,
+    "id": 24,
     "titulo": "Santo pra Sempre",
     "artista": "Bethel Music",
     "referLink": "ijNCc7ICCck",
@@ -504,7 +432,7 @@
     }
   },
   {
-    "id": 29,
+    "id": 25,
     "titulo": "Nada Além do Sangue",
     "artista": "Robert Lowry",
     "referLink": "csPaNdL6ndA",
@@ -522,7 +450,7 @@
     }
   },
   {
-    "id": 30,
+    "id": 26,
     "titulo": "O Escudo + Sou um Milagre",
     "artista": "Voz da Verdade",
     "referLink": "lWax47zymUE",
@@ -540,7 +468,7 @@
     }
   },
   {
-    "id": 31,
+    "id": 27,
     "titulo": "O que tua Glória fez comigo",
     "artista": "Fernanda Brum",
     "referLink": "0MCB1_1j2bY",
@@ -558,7 +486,7 @@
     }
   },
   {
-    "id": 32,
+    "id": 28,
     "titulo": "Oceanos",
     "artista": "Hillsong",
     "referLink": "2LeqOo2EV24",
@@ -576,7 +504,7 @@
     }
   },
   {
-    "id": 33,
+    "id": 29,
     "titulo": "Oh, Quão Lindo Esse Nome É",
     "artista": "Hillsong",
     "referLink": "8XUqcxgH8r4",
@@ -594,7 +522,7 @@
     }
   },
   {
-    "id": 34,
+    "id": 30,
     "titulo": "Ousado Amor",
     "artista": "Bethel Music",
     "referLink": "wSKKEAnLTDw",
@@ -612,7 +540,7 @@
     }
   },
   {
-    "id": 35,
+    "id": 31,
     "titulo": "Pra Sempre",
     "artista": "Gateway Church",
     "referLink": "ishM2o8LW94",
@@ -630,7 +558,7 @@
     }
   },
   {
-    "id": 36,
+    "id": 32,
     "titulo": "Pode Morar Aqui",
     "artista": "Theo Rubia",
     "referLink": "n0fDvJAyrQ8",
@@ -648,7 +576,7 @@
     }
   },
   {
-    "id": 37,
+    "id": 33,
     "titulo": "Preciso de Ti",
     "artista": "Diante do Trono",
     "referLink": "ieyQpi1j78E",
@@ -666,7 +594,7 @@
     }
   },
   {
-    "id": 38,
+    "id": 34,
     "titulo": "Quebrantado",
     "artista": "Bethel Music",
     "referLink": "DiWAXBX2SIE",
@@ -684,25 +612,7 @@
     }
   },
   {
-    "id": 39,
-    "titulo": "Êxodo",
-    "artista": "Projeto Sola",
-    "referLink": "GlF6k39Bj0g",
-    "intensidade": "alta",
-    "categorias": "Morte e Ressurreição; Engrandecimento e Exaltação",
-    "versiculos": "",
-    "level": {
-      "vocal": "medium",
-      "guitarra": "hard",
-      "baixo": "hard",
-      "violao": "",
-      "bateria": "medium",
-      "teclado": "medium",
-      "sax": ""
-    }
-  },
-  {
-    "id": 40,
+    "id": 35,
     "titulo": "Se eu me humilhar",
     "artista": "Discopraise",
     "referLink": "XEa2jjT9SyQ",
@@ -720,7 +630,7 @@
     }
   },
   {
-    "id": 41,
+    "id": 36,
     "titulo": "Teu Reino",
     "artista": "Ministério Cristo Vivo",
     "referLink": "lMhEFpHzRsY",
@@ -738,7 +648,7 @@
     }
   },
   {
-    "id": 42,
+    "id": 37,
     "titulo": "Tu És + Águas Purificadoras",
     "artista": "Fhop Music",
     "referLink": "YXnQ02HYB1w",
@@ -756,7 +666,7 @@
     }
   },
   {
-    "id": 43,
+    "id": 38,
     "titulo": "Tu És Bom",
     "artista": "Adoração & Adoradores",
     "referLink": "4gDi8FIJKHc",
@@ -774,11 +684,11 @@
     }
   },
   {
-    "id": 44,
+    "id": 39,
     "titulo": "Tua Graça me basta",
     "artista": "Trazendo a Arca",
     "referLink": "F9hWwTQ4MKQ",
-    "intensidade": null,
+    "intensidade": "media",
     "categorias": "Intimidade com Deus; Engrandecimento e Exaltação; Glória de Deus",
     "versiculos": "",
     "level": {
@@ -792,11 +702,11 @@
     }
   },
   {
-    "id": 45,
+    "id": 40,
     "titulo": "Vim para Adorar-te",
     "artista": "Hillsong",
     "referLink": "-4AAHPM98Do",
-    "intensidade": null,
+    "intensidade": "baixa",
     "categorias": "Intimidade com Deus; Engrandecimento e Exaltação; Morte e Ressurreição",
     "versiculos": "",
     "level": {
@@ -810,11 +720,11 @@
     }
   },
   {
-    "id": 46,
+    "id": 41,
     "titulo": "Boa Parte",
     "artista": "Fhop Music",
     "referLink": "dlGOiuxSzVw",
-    "intensidade": null,
+    "intensidade": "media",
     "categorias": "Engrandecimento e Exaltação",
     "versiculos": "",
     "level": {
@@ -828,11 +738,11 @@
     }
   },
   {
-    "id": 47,
+    "id": 42,
     "titulo": "Os que confiam no Senhor",
     "artista": "Marcos Góes",
     "referLink": "5qMJJPwoJZE",
-    "intensidade": null,
+    "intensidade": "media",
     "categorias": "Engrandecimento e Exaltação; Adoração Congregacional; Confiança e Esperança",
     "versiculos": "",
     "level": {
@@ -846,11 +756,11 @@
     }
   },
   {
-    "id": 48,
+    "id": 43,
     "titulo": "Até que o Senhor venha",
     "artista": "Cultura do Céu",
     "referLink": "E0F9NvrSoa0",
-    "intensidade": null,
+    "intensidade": "baixa",
     "categorias": "Segunda Vinda; Glória de Deus",
     "versiculos": "",
     "level": {
@@ -864,11 +774,11 @@
     }
   },
   {
-    "id": 49,
+    "id": 44,
     "titulo": "Solta o Cabo da Nau",
     "artista": "Harpa Cristã",
     "referLink": "5Vp1NWgqZEU",
-    "intensidade": null,
+    "intensidade": "alta",
     "categorias": "Confiança e Esperança",
     "versiculos": "",
     "level": {
@@ -882,29 +792,11 @@
     }
   },
   {
-    "id": 50,
-    "titulo": "Alvo mais que a Neve",
-    "artista": "Harpa Cristã",
-    "referLink": "NI89N8QBOoM",
-    "intensidade": null,
-    "categorias": "Morte e Ressurreição",
-    "versiculos": "",
-    "level": {
-      "vocal": "easy",
-      "guitarra": "medium",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "easy",
-      "sax": ""
-    }
-  },
-  {
-    "id": 51,
+    "id": 45,
     "titulo": "Redenção",
     "artista": "Fernanda Brum",
     "referLink": "_2BImNvixHw",
-    "intensidade": null,
+    "intensidade": "media",
     "categorias": "Morte e Ressurreição",
     "versiculos": "",
     "level": {
@@ -918,7 +810,7 @@
     }
   },
   {
-    "id": 52,
+    "id": 46,
     "titulo": "Santo Espírito",
     "artista": "Laura Souguellis",
     "referLink": "jF23NIVWapo",
@@ -936,7 +828,7 @@
     }
   },
   {
-    "id": 53,
+    "id": 47,
     "titulo": "Estamos de Pé",
     "artista": "Marcus Salles",
     "referLink": "4x-yrCz1D9g",
@@ -954,25 +846,7 @@
     }
   },
   {
-    "id": 54,
-    "titulo": "Redenção - Projeto Sola",
-    "artista": "Projeto Sola",
-    "referLink": "sX0KVSex6lI",
-    "intensidade": null,
-    "categorias": "Morte e Ressurreição; Amor de Deus",
-    "versiculos": "",
-    "level": {
-      "vocal": "medium",
-      "guitarra": "medium",
-      "baixo": "medium",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "medium",
-      "sax": ""
-    }
-  },
-  {
-    "id": 55,
+    "id": 48,
     "titulo": "Graça",
     "artista": "Israel Salazar",
     "referLink": "_hL1pguiHX0",
@@ -990,7 +864,7 @@
     }
   },
   {
-    "id": 56,
+    "id": 49,
     "titulo": "No Meio dos Louvores",
     "artista": "Israel Salazar",
     "referLink": "Ts1h1EDiLpc",
@@ -1008,7 +882,7 @@
     }
   },
   {
-    "id": 57,
+    "id": 50,
     "titulo": "Creio que Tu és a Cura",
     "artista": "Gabriela Rocha",
     "referLink": "4X0mSNyZcxQ",
@@ -1026,25 +900,7 @@
     }
   },
   {
-    "id": 58,
-    "titulo": "De Graça em Graça",
-    "artista": "Hillsong",
-    "referLink": "SMRN-uXRQmc",
-    "intensidade": null,
-    "categorias": "Morte e Ressurreição; Amor de Deus",
-    "versiculos": "",
-    "level": {
-      "vocal": "easy",
-      "guitarra": "easy",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "easy",
-      "sax": ""
-    }
-  },
-  {
-    "id": 59,
+    "id": 51,
     "titulo": "Ao Único que é Digno",
     "artista": "Bené Gomes",
     "referLink": "thhBwc3qLfE",
@@ -1062,7 +918,7 @@
     }
   },
   {
-    "id": 60,
+    "id": 52,
     "titulo": "O Nosso General é Cristo",
     "artista": "Kent Henry",
     "referLink": "dS35Xhf2UeI",
@@ -1080,7 +936,7 @@
     }
   },
   {
-    "id": 61,
+    "id": 53,
     "titulo": "Vitorioso És",
     "artista": "Bethel Music",
     "referLink": "k7tGP-vidwc",
@@ -1098,7 +954,7 @@
     }
   },
   {
-    "id": 62,
+    "id": 54,
     "titulo": "O Espírito de Deus está Aqui",
     "artista": "Bené Gomes",
     "referLink": "7ivOU0qJUbQ",
@@ -1116,7 +972,7 @@
     }
   },
   {
-    "id": 63,
+    "id": 55,
     "titulo": "Palavras",
     "artista": "Lauriete",
     "referLink": "Hb5J1-ovVZA",
@@ -1134,7 +990,7 @@
     }
   },
   {
-    "id": 64,
+    "id": 56,
     "titulo": "Só uma Coisa me satisfaz",
     "artista": "Ministério Zoe",
     "referLink": "AkGogdtNlkE",
@@ -1152,7 +1008,7 @@
     }
   },
   {
-    "id": 65,
+    "id": 57,
     "titulo": "Quão Formoso És",
     "artista": "Ministério Koinonya",
     "referLink": "TSbA1S0tSZc",
@@ -1170,7 +1026,7 @@
     }
   },
   {
-    "id": 66,
+    "id": 58,
     "titulo": "Clamo Jesus",
     "artista": "Paulo César Baruk",
     "referLink": "ye9caqETC0A",
@@ -1188,7 +1044,7 @@
     }
   },
   {
-    "id": 67,
+    "id": 59,
     "titulo": "Somente Cristo",
     "artista": "Fhop Music",
     "referLink": "7sX_vqk8VeE",
@@ -1206,7 +1062,7 @@
     }
   },
   {
-    "id": 68,
+    "id": 60,
     "titulo": "Sublime",
     "artista": "Fhop Music",
     "referLink": "7GWZwO0MdsY",
@@ -1224,7 +1080,7 @@
     }
   },
   {
-    "id": 69,
+    "id": 61,
     "titulo": "Gratidão",
     "artista": "Fhop Music",
     "referLink": "3SEz_SemHtk",
@@ -1242,7 +1098,7 @@
     }
   },
   {
-    "id": 70,
+    "id": 62,
     "titulo": "Só Tu és Santo",
     "artista": "Morada",
     "referLink": "REJGnZQIFnA",
@@ -1260,7 +1116,7 @@
     }
   },
   {
-    "id": 71,
+    "id": 63,
     "titulo": "Eu vou Construir",
     "artista": "Juliano Son",
     "referLink": "1htnqzaKLP8",
@@ -1278,7 +1134,7 @@
     }
   },
   {
-    "id": 72,
+    "id": 64,
     "titulo": "Quem é esse?",
     "artista": "Julliany Souza",
     "referLink": "j-ptPKosO9A",
@@ -1296,7 +1152,7 @@
     }
   },
   {
-    "id": 73,
+    "id": 65,
     "titulo": "Hosana",
     "artista": "Hillsong",
     "referLink": "2UtcyWiS2aI",
@@ -1314,7 +1170,7 @@
     }
   },
   {
-    "id": 74,
+    "id": 66,
     "titulo": "Louve",
     "artista": "Elevation Worship",
     "referLink": "mL3pDu4NYJw",
@@ -1332,7 +1188,7 @@
     }
   },
   {
-    "id": 75,
+    "id": 67,
     "titulo": "Nada é Impossível",
     "artista": "Planetshakers",
     "referLink": "kIp7xyZYbp4",
@@ -1350,7 +1206,7 @@
     }
   },
   {
-    "id": 76,
+    "id": 68,
     "titulo": "Quero subir",
     "artista": "Diante do Trono",
     "referLink": "eQB1o_myIeI",
@@ -1368,25 +1224,7 @@
     }
   },
   {
-    "id": 77,
-    "titulo": "Rompendo em Fé",
-    "artista": "CEIZS",
-    "referLink": "3iwWQJk6OBw",
-    "intensidade": null,
-    "categorias": "Confiança e Esperança",
-    "versiculos": "",
-    "level": {
-      "vocal": "medium",
-      "guitarra": "easy",
-      "baixo": "easy",
-      "violao": "",
-      "bateria": "easy",
-      "teclado": "easy",
-      "sax": ""
-    }
-  },
-  {
-    "id": 78,
+    "id": 69,
     "titulo": "Digno é o Cordeiro",
     "artista": "Davi Silva",
     "referLink": "BfOJEuR5chE",
@@ -1404,7 +1242,7 @@
     }
   },
   {
-    "id": 79,
+    "id": 70,
     "titulo": "Vencendo vem Jesus",
     "artista": "Harpa Cristã",
     "referLink": "-swhFRi7czM",
@@ -1422,7 +1260,7 @@
     }
   },
   {
-    "id": 80,
+    "id": 71,
     "titulo": "Tu és Soberano",
     "artista": "Ministério Koinonya",
     "referLink": "kUxCKk5EQFg",

@@ -84,11 +84,11 @@ A montagem começa em um culto e oferece **Selecionadas**, **Adicionar** e **Sug
 
 Os cards de músicas separam identificação e contexto, com capa ampla na proporção 16:10 e mini badges. A capa/título abre os detalhes; o botão **Ouvir** existe somente no detalhamento. Os detalhes usam diálogo nativo em tela cheia no mobile, com disponibilidade contextual, categorias antes da intensidade, histórico e afinidade agrupada por fotos.
 
-As chaves `asafe:v2:` dos rascunhos e filtros foram mantidas. Valores antigos de tela `wrapped`/`titulos` são encaminhados para a aba correspondente em Banda.
+Os filtros usam as chaves `asafe:v2:`. A renumeração de dezembro de 2026 migra os rascunhos de `asafe:v2:builder-drafts` para `asafe:v3:builder-drafts`, preservando a ordem das faixas mantidas. Valores antigos de tela `wrapped`/`titulos` são encaminhados para a aba correspondente em Banda.
 
 ## Modelo de dados
 
-Os relacionamentos usam IDs numéricos. Preserve os IDs existentes: renumerar cadastros quebra referências históricas e rascunhos.
+Os relacionamentos usam IDs numéricos. Em caso de renumeração, atualize o catálogo, as referências de `historico.json` e os rascunhos salvos no navegador.
 
 ### Músicas (`musicas.json`)
 

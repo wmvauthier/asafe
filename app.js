@@ -13,7 +13,7 @@ const STORAGE = {
   libraryIntensity: "asafe:v2:library-intensity",
   historyPeriod: "asafe:v2:history-period",
   builderCult: "asafe:v2:builder-cult",
-  builderDrafts: "asafe:v2:builder-drafts",
+  builderDrafts: "asafe:v3:builder-drafts",
   wrappedStart: "asafe:v2:wrapped-start",
   wrappedEnd: "asafe:v2:wrapped-end",
   wrappedMember: "asafe:v2:wrapped-member",
@@ -32,7 +32,7 @@ const state = {
   libraryStatus: localStorage.getItem(STORAGE.libraryStatus) || "all",
   libraryIntensity: localStorage.getItem(STORAGE.libraryIntensity) || "all",
   builderCult: localStorage.getItem(STORAGE.builderCult) || "",
-  builderDrafts: readJSON(STORAGE.builderDrafts, {}),
+  builderDrafts: readBuilderDrafts(),
   wrappedStart: localStorage.getItem(STORAGE.wrappedStart) || "",
   wrappedEnd: localStorage.getItem(STORAGE.wrappedEnd) || "",
   wrappedMember: localStorage.getItem(STORAGE.wrappedMember) || "all",
@@ -736,6 +736,27 @@ function openBuilder(culto) {
   localStorage.setItem(STORAGE.builderCult, state.builderCult);
   ui.building = true; ui.builderTab = "selected";
   setView("repertorio");
+}
+
+function readBuilderDrafts() {
+  const drafts = readJSON(STORAGE.builderDrafts, null);
+  if (drafts && typeof drafts === "object" && !Array.isArray(drafts)) return drafts;
+
+  const legacy = readJSON("asafe:v2:builder-drafts", null);
+  if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) return {};
+  // IDs do catálogo anterior à curadoria de dezembro de 2026.
+  const removedIds = [4, 16, 20, 23, 39, 50, 54, 58, 77];
+  const migrated = Object.fromEntries(Object.entries(legacy)
+    .filter(([, ids]) => Array.isArray(ids))
+    .map(([date, ids]) => [date, ids
+      .filter(id => Number.isInteger(id) && id >= 1 && id <= 80 && !removedIds.includes(id))
+      .map(id => id - removedIds.filter(removed => removed < id).length)]));
+  try {
+    localStorage.setItem(STORAGE.builderDrafts, JSON.stringify(migrated));
+  } catch {
+    // Os rascunhos migrados continuam disponíveis nesta sessão.
+  }
+  return migrated;
 }
 
 function getDraft(key, culto = null) {
