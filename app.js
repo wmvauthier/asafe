@@ -1,4 +1,4 @@
-const COOLDOWN_DAYS = 56;
+const COOLDOWN_DAYS = 70;
 const repertoireMetrics = [
   { key: "safety", label: "Segurança", icon: "🛡️", color: "#83d7a4" },
   { key: "familiarity", label: "Familiaridade", icon: "✨", color: "#83c4ee" },
